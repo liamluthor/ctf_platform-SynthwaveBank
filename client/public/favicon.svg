@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="synthwave-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff00ff;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#00ffff;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ff00ff;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="64" height="64" fill="#0a0a0a"/>
+
+  <!-- Neon glow background -->
+  <circle cx="32" cy="32" r="28" fill="none" stroke="url(#synthwave-gradient)" stroke-width="0.5" opacity="0.3"/>
+
+  <!-- Letters SCU with synthwave styling -->
+  <text x="32" y="42" font-family="Arial Black, sans-serif" font-size="24" font-weight="900"
+        text-anchor="middle" fill="url(#synthwave-gradient)" stroke="#ff00ff" stroke-width="0.5">
+    SCU
+  </text>
+
+  <!-- Neon glow effect for text -->
+  <text x="32" y="42" font-family="Arial Black, sans-serif" font-size="24" font-weight="900"
+        text-anchor="middle" fill="none" stroke="#00ffff" stroke-width="1" opacity="0.5"
+        filter="blur(2)">
+    SCU
+  </text>
+
+  <!-- Grid lines (synthwave aesthetic) -->
+  <line x1="8" y1="50" x2="56" y2="50" stroke="#ff00ff" stroke-width="0.5" opacity="0.4"/>
+  <line x1="8" y1="54" x2="56" y2="54" stroke="#00ffff" stroke-width="0.5" opacity="0.3"/>
+</svg>

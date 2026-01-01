@@ -1,0 +1,59 @@
+1. index.ejs - Landing Page
+Functionality: Homepage with welcome message
+Features:
+Shows "Login" button if not logged in
+Shows "Dashboard" and "Logout" buttons if logged in
+Displays info about 6 hidden flags
+No forms/POST - just links
+2. login.ejs - Login Page
+Functionality: Authentication
+POST to: /login
+Form fields: username, password
+Vulnerability: SQL Injection (credentials not sanitized)
+Test account: john/password123
+3. dashboard.ejs - User Dashboard
+Functionality: Main hub after login
+Displays: User info (username, email, role, balance)
+Shows SQLi flag if logged in as 'admin'
+Navigation links to all other pages
+No forms - just display and links
+4. profile.ejs - Profile Page
+Functionality: Update user bio
+POST to: /profile/update
+Form fields: bio (textarea)
+Vulnerability: Stored XSS (bio rendered with <%- unescaped)
+Displays: XSS flag, current bio
+5. transfer.ejs - XML Transfer Page
+Functionality: Submit XML transfer requests
+POST to: /transfer/xml (via JavaScript fetch)
+Form fields: xmlInput (textarea)
+Vulnerability: XXE (XML External Entity injection)
+JavaScript: Handles form submit via fetch API
+Displays: XXE flag, response from server
+6. account.ejs - Account Details Page
+Functionality: View account information
+URL parameter: /account/:id (e.g., /account/1, /account/2)
+Vulnerability: IDOR (no authorization check on account ID)
+Displays: Account details, IDOR flag if account_type is 'admin'
+No forms - just display
+7. admin.ejs - Admin Panel
+Functionality: Admin dashboard
+Vulnerability: Auth Bypass (only checks cookie role field)
+Displays: Auth flag, system statistics table
+No forms - just display
+8. preferences.ejs - User Preferences Page
+Functionality: Save user preferences as JSON
+POST to: /preferences/save (via JavaScript fetch)
+Form fields: prefs (textarea for JSON input)
+Vulnerability: Insecure Deserialization (uses eval() on input)
+JavaScript: Handles form submit via fetch API
+Displays: Deserialization flag, saved preferences response
+Summary of POST endpoints:
+/login - username, password (SQL Injection)
+/profile/update - bio (XSS)
+/transfer/xml - XML body (XXE)
+/preferences/save - prefs (Deserialization)
+Pages with JavaScript:
+transfer.ejs (fetch to /transfer/xml)
+preferences.ejs (fetch to /preferences/save)
+Once you build your React design, just show me the rendered HTML and I'll extract the CSS classes and structure to apply to these EJS templates while preserving all the dynamic EJS tags (<%= %>, <%- %>, <% if %>) and form actions.
