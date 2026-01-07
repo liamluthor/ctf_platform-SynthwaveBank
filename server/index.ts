@@ -1,6 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
-import session from "express-session";
-import MemoryStore from "memorystore";
+import cookieParser from "cookie-parser";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
@@ -15,35 +14,8 @@ declare module "http" {
   }
 }
 
-declare module "express-session" {
-  interface SessionData {
-    user?: {
-      id: number;
-      username: string;
-      role: string;
-    };
-    bio?: string;
-  }
-}
-
-const SessionStore = MemoryStore(session);
-
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET || "synthwave-secret-key-change-in-prod",
-    resave: false,
-    saveUninitialized: true,
-    store: new SessionStore({
-      checkPeriod: 86400000, // 24 hours
-    }),
-    cookie: {
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      httpOnly: false,
-      secure: false,
-      path: '/', // Container always sees paths starting with / (nginx strips the prefix)
-    },
-  }),
-);
+// VULNERABLE: Using client-side cookies for authentication (Auth Bypass vulnerability)
+app.use(cookieParser());
 
 app.use(
   express.json({

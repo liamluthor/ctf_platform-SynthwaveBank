@@ -17,6 +17,16 @@ const FLAGS = {
   deserial: "Raptor{flag6_uns4f3_d3s3r14l1z3}",
 };
 
+// Helper to get user from cookie
+function getUserFromCookie(req: any): { id: number; username: string; role: string } | null {
+  if (!req.cookies.user) return null;
+  try {
+    return JSON.parse(req.cookies.user);
+  } catch {
+    return null;
+  }
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -39,15 +49,21 @@ export async function registerRoutes(
       return res.status(401).json({ error: "Invalid credentials" });
     }
 
-    // Store user in session
-    req.session!.user = {
+    // VULNERABLE: Store user in CLIENT-SIDE cookie (can be manipulated for auth bypass!)
+    res.cookie("user", JSON.stringify({
       id: user.id,
       username: user.username,
       role: user.role,
-    };
+    }), {
+      path: BASE_PATH || '/',
+      httpOnly: false, // VULNERABLE: Allows JavaScript access
+    });
 
-    // Store bio in session
-    req.session!.bio = "";
+    // Store bio in separate cookie
+    res.cookie("bio", "", {
+      path: BASE_PATH || '/',
+      httpOnly: false,
+    });
 
     // Set admin_session cookie if admin
     if (user.role === "admin") {
@@ -69,33 +85,31 @@ export async function registerRoutes(
     });
   });
 
-  // POST /api/logout - Clear session
+  // POST /api/logout - Clear cookies
   app.post("/api/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        return res.status(500).json({ error: "Logout failed" });
-      }
-      res.clearCookie("connect.sid", { path: BASE_PATH || '/' });
-      res.clearCookie("admin_session", { path: BASE_PATH || '/' });
-      res.json({ message: "Logout successful" });
-    });
+    res.clearCookie("user", { path: BASE_PATH || '/' });
+    res.clearCookie("bio", { path: BASE_PATH || '/' });
+    res.clearCookie("admin_session", { path: BASE_PATH || '/' });
+    res.json({ message: "Logout successful" });
   });
 
   // GET /api/user - Get current user
   app.get("/api/user", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    const user = storage.getUserById(req.session.user.id);
+    const user = storage.getUserById(cookieUser.id);
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
+    // Don't expose email here to prevent Flag 3 (SQLi) spoilers
+    // Email with flag is only revealed during login via SQL injection
     res.json({
       id: user.id,
       username: user.username,
-      email: user.email,
       role: user.role,
       balance: user.balance,
     });
@@ -105,11 +119,12 @@ export async function registerRoutes(
 
   // GET /api/accounts - Get user's accounts
   app.get("/api/accounts", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    const accounts = storage.getAccountsByUserId(req.session.user.id);
+    const accounts = storage.getAccountsByUserId(cookieUser.id);
     res.json(accounts);
   });
 
@@ -127,11 +142,12 @@ export async function registerRoutes(
 
   // GET /api/transactions - Get user's transactions
   app.get("/api/transactions", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    const transactions = storage.getTransactionsByUserId(req.session.user.id);
+    const transactions = storage.getTransactionsByUserId(cookieUser.id);
     res.json(transactions);
   });
 
@@ -139,43 +155,50 @@ export async function registerRoutes(
 
   // GET /api/profile - Get user profile with bio
   app.get("/api/profile", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    const user = storage.getUserById(req.session.user.id);
+    const user = storage.getUserById(cookieUser.id);
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
+    // Don't expose email to prevent Flag 3 spoilers
     res.json({
       id: user.id,
       username: user.username,
-      email: user.email,
       role: user.role,
-      bio: req.session.bio || "",
+      bio: req.cookies.bio || "",
     });
   });
 
   // POST /api/profile - Update bio
   app.post("/api/profile", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
     const { bio } = req.body;
 
-    req.session.bio = bio || "";
+    // VULNERABLE: Store bio in client-side cookie (XSS if rendered without sanitization)
+    res.cookie("bio", bio || "", {
+      path: BASE_PATH || '/',
+      httpOnly: false,
+    });
 
     res.json({
       message: "Profile updated successfully",
-      bio: req.session.bio,
+      bio: bio || "",
     });
   });
 
   // POST /api/preferences - Save preferences
   app.post("/api/preferences", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
@@ -204,7 +227,8 @@ export async function registerRoutes(
 
   // POST /api/transfer - Standard transfer
   app.post("/api/transfer", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
@@ -219,14 +243,14 @@ export async function registerRoutes(
       return res.status(404).json({ error: "Recipient not found" });
     }
 
-    const fromUser = storage.getUserById(req.session.user.id);
+    const fromUser = storage.getUserById(cookieUser.id);
     if (!fromUser || fromUser.balance < amount) {
       return res.status(400).json({ error: "Insufficient funds" });
     }
 
     // Create transaction record
     const transaction = storage.createTransaction(
-      req.session.user.id,
+      cookieUser.id,
       toUser.id,
       amount
     );
@@ -239,7 +263,8 @@ export async function registerRoutes(
 
   // POST /api/transfer/xml - XML transfer (VULNERABLE TO XXE)
   app.post("/api/transfer/xml", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
@@ -301,13 +326,16 @@ export async function registerRoutes(
 
   // GET /api/admin - Admin panel
   app.get("/api/admin", (req, res) => {
-    if (!req.session.user) {
+    const cookieUser = getUserFromCookie(req);
+    if (!cookieUser) {
       return res.status(401).json({ error: "Not authenticated" });
     }
 
-    if (req.session.user.role === "admin") {
-      const dbUser = storage.getUserById(req.session.user.id);
+    // VULNERABLE: Checks cookie role (client-controlled) instead of database role!
+    if (cookieUser.role === "admin") {
+      const dbUser = storage.getUserById(cookieUser.id);
 
+      // Auth Bypass Flag: If cookie says "admin" but DB says otherwise
       const privilegeFlag = (dbUser && dbUser.role !== "admin") ? FLAGS.auth : null;
 
       res.json({

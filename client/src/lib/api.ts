@@ -9,10 +9,11 @@ export interface ApiResponse<T = any> {
 export interface User {
   id: number;
   username: string;
-  email: string;
   role: string;
   balance: number;
   bio?: string;
+  // Note: email removed to prevent Flag 3 (SQLi) spoilers
+  // Email with flag is only shown during login response
 }
 
 export interface Account {

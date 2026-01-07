@@ -75,7 +75,7 @@ export default function Profile() {
               </div>
               <div>
                 <CardTitle>{user?.username}</CardTitle>
-                <CardDescription>{user?.email}</CardDescription>
+                <CardDescription>Role: {user?.role}</CardDescription>
               </div>
             </div>
           </CardHeader>

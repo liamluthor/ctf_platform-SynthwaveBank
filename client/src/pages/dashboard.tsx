@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowUpRight, ArrowDownLeft, Wallet, User, Shield, Activity, CreditCard, Mail } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, Wallet, User, Shield, Activity, CreditCard } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { api, type Account, type Transaction } from "@/lib/api";
@@ -50,11 +50,6 @@ export default function Dashboard() {
           <div>
             <h1 className="text-3xl font-display font-bold">Dashboard</h1>
             <p className="text-muted-foreground">Welcome back, {user?.username}</p>
-            {user?.email && (
-              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                <Mail className="h-3 w-3" /> {user.email}
-              </p>
-            )}
           </div>
           <div className="flex gap-2">
              <Link href="/transfer">
